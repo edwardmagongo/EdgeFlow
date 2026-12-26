@@ -9,8 +9,11 @@ function deriveStatus(health: HealthResponse): { status: Status; detail?: string
   if (health.dependencies.database && health.dependencies.redis) {
     return { status: 'healthy' };
   }
-  const down = !health.dependencies.database ? 'database' : 'redis';
-  return { status: 'degraded', detail: `${down} unreachable` };
+  const down = [
+    !health.dependencies.database && 'database',
+    !health.dependencies.redis && 'redis',
+  ].filter(Boolean);
+  return { status: 'degraded', detail: `${down.join(' and ')} unreachable` };
 }
 
 export function HealthStrip() {

@@ -130,6 +130,35 @@ describe('EventsExplorer', () => {
     });
   });
 
+  it('pages with the submitted filters, ignoring edits made since', async () => {
+    const queryEventsMock = vi.mocked(api.queryEvents);
+    queryEventsMock.mockResolvedValueOnce({ events: [], next_cursor: 'cursor-page-2' });
+    render(<EventsExplorer />);
+
+    fillDeviceId('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Query' }));
+    await screen.findByRole('button', { name: 'Next →' });
+
+    fillDeviceId('2');
+    queryEventsMock.mockResolvedValueOnce({ events: [], next_cursor: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Next →' }));
+
+    await waitFor(() => {
+      expect(queryEventsMock).toHaveBeenLastCalledWith(
+        expect.objectContaining({ deviceId: 1, cursor: 'cursor-page-2' }),
+      );
+    });
+    await screen.findByRole('button', { name: '← Previous' });
+  });
+
+  it('does not query device 0 when device_id is blank', () => {
+    render(<EventsExplorer />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Query' }));
+
+    expect(api.queryEvents).not.toHaveBeenCalled();
+  });
+
   it('walks backward with Previous, re-querying the prior cursor', async () => {
     const queryEventsMock = vi.mocked(api.queryEvents);
     queryEventsMock.mockResolvedValueOnce({ events: [], next_cursor: 'cursor-page-2' });

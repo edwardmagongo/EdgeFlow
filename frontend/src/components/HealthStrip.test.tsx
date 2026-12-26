@@ -68,6 +68,19 @@ describe('HealthStrip', () => {
     expect(screen.getByTestId('status-pill')).toHaveTextContent('database unreachable');
   });
 
+  it('names both dependencies when both are unreachable', async () => {
+    vi.mocked(api.getHealth).mockResolvedValue({
+      ...healthyResponse,
+      dependencies: { database: false, redis: false },
+    });
+
+    render(<HealthStrip />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status-pill')).toHaveTextContent('database and redis unreachable');
+    });
+  });
+
   it('shows unreachable and hides counters when the fetch itself fails', async () => {
     vi.mocked(api.getHealth).mockRejectedValue(new Error('network error'));
 

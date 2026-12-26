@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ApiError, queryEvents, type EventRecord } from '../api';
+import { ApiError, queryEvents, type EventRecord, type EventsQueryParams } from '../api';
+
+type Filters = Omit<EventsQueryParams, 'cursor'>;
 
 export function EventsExplorer() {
   const [deviceId, setDeviceId] = useState('');
@@ -8,6 +10,9 @@ export function EventsExplorer() {
   const [limit, setLimit] = useState('');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
 
+  // The filters behind the results on screen. A cursor is only valid for the
+  // query that produced it, so paging must ignore unsubmitted form edits.
+  const [submitted, setSubmitted] = useState<Filters | null>(null);
   const [cursorStack, setCursorStack] = useState<(string | undefined)[]>([undefined]);
   const [results, setResults] = useState<EventRecord[] | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
@@ -18,18 +23,11 @@ export function EventsExplorer() {
   // succeeds. Without this, a failed navigation would leave cursorStack
   // pointing somewhere the last-known-good results don't correspond to,
   // desyncing the Previous/Next buttons from what's on screen.
-  async function runQuery(cursor: string | undefined, onSuccess?: (string | undefined)[]) {
+  async function runQuery(filters: Filters, cursor: string | undefined, onSuccess?: (string | undefined)[]) {
     setLoading(true);
     setError(null);
     try {
-      const response = await queryEvents({
-        deviceId: Number(deviceId),
-        from: from || undefined,
-        to: to || undefined,
-        limit: limit ? Number(limit) : undefined,
-        order,
-        cursor,
-      });
+      const response = await queryEvents({ ...filters, cursor });
       setResults(response.events);
       setNextCursor(response.next_cursor);
       if (onSuccess) {
@@ -46,25 +44,33 @@ export function EventsExplorer() {
     event.preventDefault();
     setCursorStack([undefined]);
     setNextCursor(null);
-    void runQuery(undefined);
+    const filters: Filters = {
+      deviceId: Number(deviceId),
+      from: from || undefined,
+      to: to || undefined,
+      limit: limit ? Number(limit) : undefined,
+      order,
+    };
+    setSubmitted(filters);
+    void runQuery(filters, undefined);
   }
 
   function handleNext() {
-    if (!nextCursor) return;
+    if (!nextCursor || !submitted) return;
     const newStack = [...cursorStack, nextCursor];
-    void runQuery(nextCursor, newStack);
+    void runQuery(submitted, nextCursor, newStack);
   }
 
   function handlePrevious() {
-    if (cursorStack.length <= 1) return;
+    if (cursorStack.length <= 1 || !submitted) return;
     const newStack = cursorStack.slice(0, -1);
-    void runQuery(newStack[newStack.length - 1], newStack);
+    void runQuery(submitted, newStack[newStack.length - 1], newStack);
   }
 
   return (
     <div className="events-explorer">
       <form onSubmit={handleSubmit}>
-        <input aria-label="device_id" type="number" value={deviceId} onChange={(e) => setDeviceId(e.target.value)} />
+        <input aria-label="device_id" type="number" required value={deviceId} onChange={(e) => setDeviceId(e.target.value)} />
         <input aria-label="from" placeholder="from (YYYY-MM-DDTHH:mm:ssZ)" value={from} onChange={(e) => setFrom(e.target.value)} />
         <input aria-label="to" placeholder="to (YYYY-MM-DDTHH:mm:ssZ)" value={to} onChange={(e) => setTo(e.target.value)} />
         <input aria-label="limit" type="number" placeholder="100" value={limit} onChange={(e) => setLimit(e.target.value)} />
