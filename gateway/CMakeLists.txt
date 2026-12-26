@@ -5,7 +5,7 @@ add_library(edgeflow-gateway-lib
 target_include_directories(edgeflow-gateway-lib PUBLIC include)
 target_link_libraries(edgeflow-gateway-lib PUBLIC
     edgeflow-core
-    Boost::system
+    Boost::headers
     # The sink terminates TLS itself so --sink-url can name an https:// endpoint.
     # PUBLIC because http_sink.hpp is what consumers include.
     OpenSSL::SSL
@@ -27,7 +27,7 @@ foreach(variant IN ITEMS "mutex" "lockfree")
     target_link_libraries(${target} PRIVATE
         edgeflow-core
         edgeflow-gateway-lib
-        Boost::system
+        Boost::headers
         Threads::Threads
     )
     if(variant STREQUAL "lockfree")
@@ -41,6 +41,6 @@ endforeach()
 add_executable(edgeflow-bench-sink src/bench_sink_roundtrip.cpp)
 target_link_libraries(edgeflow-bench-sink PRIVATE
     edgeflow-core
-    Boost::system
+    Boost::headers
     Threads::Threads
 )

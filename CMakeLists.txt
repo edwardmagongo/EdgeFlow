@@ -17,7 +17,8 @@ elseif(EDGEFLOW_SANITIZE STREQUAL "thread")
 endif()
 
 include(cmake/Dependencies.cmake)
-find_package(Boost 1.75 CONFIG REQUIRED COMPONENTS system)
+# Boost.System is header-only, and some Boost releases ship no component for it.
+find_package(Boost 1.75 CONFIG REQUIRED)
 
 # TLS for the HTTP sink. macOS ships LibreSSL as its system "openssl", which
 # Boost.Asio's SSL layer does not fully track, so prefer Homebrew's OpenSSL 3

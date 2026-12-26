@@ -29,7 +29,7 @@ target_link_libraries(edgeflow-tests PRIVATE
     GTest::gtest_main
     # Boost is linked here (reversing the earlier gateway/simulator separation)
     # because test_device_client_integration.cpp needs real Boost.Asio networking.
-    Boost::system
+    Boost::headers
     Threads::Threads
 )
 
